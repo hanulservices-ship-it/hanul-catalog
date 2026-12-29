@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hanul Service Studio - Status Board</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-main: #f1f2f2;
+            --primary-accent: #27a9e1;
+            --secondary-blue: #1d75bd;
+            --pale-divider: #c7eafb;
+            --text-primary: #1c1c1c;
+            --text-secondary: #231f20;
+            --text-small: #58595b;
+            --text-title: #ffffff;
+            --success-green: #10b981;
+            --danger-red: #ef4444;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Poppins', sans-serif; background: var(--bg-main); color: var(--text-secondary); padding: 16px; font-size: 16px; line-height: 1.25; padding-bottom: 90px; }
+        .container { max-width: 1040px; margin: 0 auto; }
+        .header-section { background: var(--secondary-blue); border: 1px solid var(--pale-divider); border-radius: 16px; padding: 24px; margin-bottom: 24px; box-shadow: 0 4px 20px -2px rgba(35, 31, 32, 0.05); }
+        .brand-title { font-size: 28px; font-weight: 600; color: var(--text-title); line-height: 1.15; display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+        .controls-row { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        @media (min-width: 650px) { .brand-title { font-size: 42px; font-weight: 700; } .controls-row { grid-template-columns: 1.5fr 1fr; } }
+        .search-wrapper { position: relative; width: 100%; }
+        .search-input, .sort-select { width: 100%; padding: 12px 14px; border: 1px solid var(--pale-divider); border-radius: 10px; font-family: 'Poppins', sans-serif; font-size: 16px; color: var(--text-secondary); outline: none; background: #ffffff; transition: all 0.2s; }
+        .search-input { padding-left: 40px; }
+        .search-input:focus, .sort-select:focus { border-color: var(--primary-accent); box-shadow: 0 0 0 3px rgba(39, 169, 225, 0.2); }
+        .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-small); font-size: 16px; }
+        .catalog-card { background: #ffffff; border: 1px solid var(--pale-divider); border-radius: 16px; padding: 20px; box-shadow: 0 4px 15px -2px rgba(35, 31, 32, 0.03); margin-bottom: 16px; display: flex; flex-direction: column; gap: 16px; transition: transform 0.2s, border-color 0.2s; }
+        .catalog-card:hover { transform: translateY(-2px); border-color: var(--primary-accent); }
+        .item-name { font-size: 20px; font-weight: 500; color: var(--text-primary); line-height: 1.25; margin-top: 14px; margin-bottom: 8px; }
+        .meta-grid { display: flex; flex-wrap: wrap; gap: 12px 24px; font-size: 14px; color: var(--text-small); margin-top: 8px; margin-bottom: 12px; line-height: 1.25; }
+        .meta-item { display: flex; align-items: center; gap: 6px; }
+        .badge-row { display: flex; flex-wrap: wrap; gap: 8px; }
+        .badge { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 20px; font-size: 14px; font-weight: 400; }
+        .badge-gift { background-color: #f0fdf4; color: var(--success-green); border: 1px solid #bbf7d0; }
+        .badge-dday { background-color: #fef2f2; color: var(--danger-red); border: 1px solid #fecaca; animation: pulseBlink 2s infinite ease-in-out; }
+        @keyframes pulseBlink { 0% { opacity: 1; transform: scale(1); } 50% { opacity: 0.8; transform: scale(0.98); } 100% { opacity: 1; transform: scale(1); } }
+        .badge-released { background-color: #f0f9ff; color: var(--secondary-blue); border: 1px solid #bae6fd; }
+        .card-pricing-block { display: grid; grid-template-columns: 1fr 1fr; background: rgba(39, 169, 225, 0.03); border: 1px solid var(--pale-divider); padding: 16px; border-radius: 12px; gap: 12px; width: 100%; }
+        @media (min-width: 650px) { .catalog-card { flex-direction: row; align-items: center; justify-content: space-between; padding: 24px; } .card-pricing-block { grid-template-columns: auto auto; max-width: 320px; text-align: right; gap: 28px; } .price-col { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; } }
+        .price-label { font-size: 14px; font-weight: 400; color: var(--text-small); margin-bottom: 4px; }
+        .price-val { font-size: 20px; font-weight: 500; color: var(--text-primary); }
+        .price-val.promo { color: var(--secondary-blue); font-weight: 600; }
+        .price-val.empty { color: #a1a1aa; font-weight: 400; }
+        .floating-action-group { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 9999; }
+        .float-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 12px 24px; border-radius: 30px; font-family: 'Poppins', sans-serif; font-size: 14px; font-weight: 600; text-decoration: none; box-shadow: 0 4px 14px rgba(35, 31, 32, 0.2); transition: all 0.2s ease-in-out; }
+        .float-btn.order { background: var(--primary-accent); color: var(--text-title); border: 2px solid var(--primary-accent); }
+        .float-btn.order:hover { background: var(--secondary-blue); border-color: var(--secondary-blue); }
+        .float-btn.cs { background: #ffffff; color: var(--secondary-blue); border: 2px solid var(--secondary-blue); }
+        .float-btn.cs:hover { background: var(--secondary-blue); color: var(--text-title); }
+        @media (min-width: 650px) { .floating-action-group { flex-direction: row; bottom: 30px; right: 30px; } }
+        .pagination-container { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 24px; padding: 16px 0; }
+        .page-btn { background: #ffffff; border: 1px solid var(--secondary-blue); color: var(--secondary-blue); padding: 10px 20px; border-radius: 8px; cursor: pointer; font-family: 'Poppins', sans-serif; font-size: 16px; font-weight: 500; transition: all 0.2s; }
+        .page-btn:hover:not(:disabled) { background: var(--primary-accent); border-color: var(--primary-accent); color: #ffffff; }
+        .page-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+        .page-info { font-size: 14px; color: var(--text-small); }
+        .loader-state { text-align: center; padding: 60px 24px; color: var(--text-small); font-size: 16px; }
+        .loader-state i { font-size: 32px; color: var(--primary-accent); animation: spin 1s linear infinite; margin-bottom: 12px; display: block; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <div class="header-section">
+            <h1 class="brand-title">Hanul Product Catalog</h1>
+            <div class="controls-row">
+                <div class="search-wrapper">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="searchInput" class="search-input" placeholder="Search albums, merchandise, or product titles...">
+                </div>
+                <div>
+                    <select id="sortSelect" class="sort-select">
+                        <option value="newest">Sort By: Newest Added</option>
+                        <option value="release_desc">Release Date: Upcoming First</option>
+                        <option value="name_asc">Product Title: A-Z</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div id="catalogList">
+            <div class="loader-state">
+                <i class="fa-solid fa-circle-notch"></i>
+                Connecting securely to database and loading all rows...
+            </div>
+        </div>
+
+        <div class="pagination-container" id="paginationControls" style="display: none;">
+            <button class="page-btn" id="prevBtn" disabled><i class="fa-solid fa-chevron-left"></i> Prev</button>
+            <span class="page-info" id="pageInfo">Page 1 of 1</span>
+            <button class="page-btn" id="nextBtn">Next <i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+
+    </div>
+
+    <div class="floating-action-group">
+        <a href="https://help.hanulservices.com/" target="_blank" class="float-btn cs">
+            <i class="fa-regular fa-comments"></i> Contact CS
+        </a>
+        <a href="https://order.hanulservices.com/" target="_blank" class="float-btn order">
+            <i class="fa-solid fa-cart-shopping"></i> Order
+        </a>
+    </div>
+
+    <script>
+        // Updated with your new Web App URL
+        const DATABASE_URL = 'https://script.google.com/macros/s/AKfycbw5AKG--p8hKuvfL30wZ9Bc1CzIRS-C9ccZ6KJKSHwdn-KJSP9fFmoZJrW6FuZVZEMN/exec';
+        
+        let catalogData = [];
+        let filteredData = [];
+        let currentPage = 1;
+        const itemsPerPage = 20;
+
+        const catalogList = document.getElementById('catalogList');
+        const searchInput = document.getElementById('searchInput');
+        const sortSelect = document.getElementById('sortSelect');
+        const paginationControls = document.getElementById('paginationControls');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const pageInfo = document.getElementById('pageInfo');
+
+        function cleanStringDate(rawInput) {
+            if (!rawInput) return 'TBA';
+            const match = String(rawInput).match(/^(\d{4}-\d{2}-\d{2})/);
+            return match ? match[1] : 'TBA';
+        }
+
+        function formatPHPCurrency(amount) {
+            return amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        }
+
+        function getDDayBadge(dateStr) {
+            const cleaned = cleanStringDate(dateStr);
+            if (cleaned === 'TBA') return '';
+            
+            const release = new Date(cleaned + "T00:00:00");
+            const today = new Date();
+            today.setHours(0,0,0,0);
+            
+            const diffTime = release - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            
+            if (diffDays > 0) {
+                return `<span class="badge badge-dday"><i class="fa-solid fa-hourglass-half fa-spin" style="animation-duration: 3s;"></i> D-${diffDays}</span>`;
+            } else if (diffDays === 0) {
+                return `<span class="badge badge-dday" style="background:#fff7ed; color:#ea580c; border-color:#ffedd5;"><i class="fa-solid fa-cake-candles"></i> D-Day</span>`;
+            } else {
+                return `<span class="badge badge-released"><i class="fa-solid fa-check"></i> Released</span>`;
+            }
+        }
+
+        function findValueByKeywords(obj, keywords) {
+            if (!obj) return null;
+            const keys = Object.keys(obj);
+            for (let keyword of keywords) {
+                const targetKey = keys.find(k => k.toLowerCase().replace(/[^a-z0-9]/g, '').includes(keyword.toLowerCase()));
+                if (targetKey && obj[targetKey] !== undefined && obj[targetKey] !== null && obj[targetKey] !== '') {
+                    return obj[targetKey];
+                }
+            }
+            return null;
+        }
+
+        function fetchCatalog() {
+            fetch(DATABASE_URL)
+                .then(response => {
+                    if (!response.ok) throw new Error("Network configuration block.");
+                    return response.json();
+                })
+                .then(data => {
+                    // Logic updated to support full dataset import
+                    catalogData = data.map((item, index) => ({ ...item, originalIndex: index }));
+                    applyFiltersAndSort();
+                    setupPagination();
+                })
+                .catch(err => {
+                    catalogList.innerHTML = `
+                        <div class="loader-state" style="color: var(--danger-red)">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                            Failed to load database. Please ensure deployment settings allow "Anyone" access.
+                        </div>`;
+                    console.error(err);
+                });
+        }
+
+        function applyFiltersAndSort() {
+            const keyword = searchInput.value.toLowerCase().trim();
+            
+            filteredData = catalogData.filter(item => {
+                const prodName = String(findValueByKeywords(item, ["productname", "product", "itemname"]) || '').toLowerCase();
+                return prodName.includes(keyword);
+            });
+
+            const sortOrder = sortSelect.value;
+            if (sortOrder === 'newest') {
+                filteredData.sort((a, b) => b.originalIndex - a.originalIndex);
+            } else if (sortOrder === 'release_desc') {
+                filteredData.sort((a, b) => {
+                    const dateA = cleanStringDate(findValueByKeywords(a, ["releasedate", "release"]));
+                    const dateB = cleanStringDate(findValueByKeywords(b, ["releasedate", "release"]));
+                    if (dateA === 'TBA') return -1; 
+                    if (dateB === 'TBA') return 1;
+                    return new Date(dateB) - new Date(dateA);
+                });
+            } else if (sortOrder === 'name_asc') {
+                filteredData.sort((a, b) => {
+                    const nameA = String(findValueByKeywords(a, ["productname", "product"]) || '');
+                    const nameB = String(findValueByKeywords(b, ["productname", "product"]) || '');
+                    return nameA.localeCompare(nameB);
+                });
+            }
+
+            currentPage = 1;
+            renderCatalogPage();
+        }
+
+        function renderCatalogPage() {
+            catalogList.innerHTML = '';
+            
+            if (filteredData.length === 0) {
+                catalogList.innerHTML = `
+                    <div class="loader-state">
+                        <i class="fa-solid fa-box-open" style="animation: none; color: #cbd5e1;"></i>
+                        No matching product logs found.
+                    </div>`;
+                paginationControls.style.display = 'none';
+                return;
+            }
+
+            paginationControls.style.display = 'flex';
+            
+            const startIdx = (currentPage - 1) * itemsPerPage;
+            const endIdx = startIdx + itemsPerPage;
+            const pageItems = filteredData.slice(startIdx, endIdx);
+
+            pageItems.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'catalog-card';
+
+                const pName = findValueByKeywords(item, ["productname", "product", "name"]) || 'Unnamed Catalog Item';
+                const rDate = findValueByKeywords(item, ["releasedate", "release"]);
+                const giftTag = String(findValueByKeywords(item, ["gifttag", "gift"]) || '');
+                
+                const rawPrice = parseFloat(findValueByKeywords(item, ["krw", "amount", "price"])) || 0;
+                const shippingFee = parseFloat(findValueByKeywords(item, ["delivery", "shipping", "fee"])) || 0;
+                const sheetMoq = parseFloat(findValueByKeywords(item, ["moq", "bulkqty", "qty"])) || 0;
+
+                let giftHTML = '';
+                if (giftTag === '1000008401' || giftTag.includes('🎁') || giftTag.toLowerCase().includes('yes') || giftTag.toLowerCase().includes('first')) {
+                    giftHTML = `<span class="badge badge-gift"><i class="fa-solid fa-gift"></i> [🎁] First Press Benefit</span>`;
+                }
+
+                const dDayHTML = getDDayBadge(rDate);
+                const cleanDate = cleanStringDate(rDate);
+
+                const calculatedRegPHP = (rawPrice + shippingFee) * 0.05;
+                const calculatedSpecPHP = rawPrice * 0.05;
+
+                const finalRegString = calculatedRegPHP.toFixed(2);
+                const finalBulkString = calculatedSpecPHP.toFixed(2);
+                
+                let finalRegHTML = '';
+                let finalBulkHTML = '';
+                let finalMoq = 1;
+
+                if (finalRegString === finalBulkString) {
+                    finalMoq = 1;
+                    finalRegHTML = `<div class="price-val empty">--</div>`;
+                    finalBulkHTML = `<div class="price-val promo">₱${formatPHPCurrency(calculatedSpecPHP)}</div>`;
+                } else {
+                    finalMoq = sheetMoq > 0 ? Math.ceil(sheetMoq) : Math.ceil(50000 / rawPrice);
+                    finalRegHTML = `<div class="price-val">₱${formatPHPCurrency(calculatedRegPHP)}</div>`;
+                    finalBulkHTML = `<div class="price-val promo">₱${formatPHPCurrency(calculatedSpecPHP)}</div>`;
+                }
+
+                card.innerHTML = `
+                    <div class="card-main-info">
+                        <div class="item-name">${pName}</div>
+                        <div class="meta-grid">
+                            <div class="meta-item"><i class="fa-solid fa-calendar-days" style="color: var(--primary-accent)"></i> <b>Release:</b> ${cleanDate}</div>
+                            <div class="meta-item"><i class="fa-solid fa-boxes-stacked" style="color: var(--secondary-blue)"></i> <b>Bulk MOQ:</b> ${finalMoq > 0 ? finalMoq + ' ea+' : '--'}</div>
+                        </div>
+                        <div class="badge-row">
+                            ${giftHTML}
+                            ${dDayHTML}
+                        </div>
+                    </div>
+                    <div class="card-pricing-block">
+                        <div class="price-col">
+                            <div class="price-label">Regular Price</div>
+                            ${finalRegHTML}
+                        </div>
+                        <div class="price-col">
+                            <div class="price-label">Bulk Price</div>
+                            ${finalBulkHTML}
+                        </div>
+                    </div>
+                `;
+                catalogList.appendChild(card);
+            });
+
+            updatePaginationUI();
+        }
+
+        function setupPagination() {
+            prevBtn.onclick = () => { 
+                if (currentPage > 1) { 
+                    currentPage--; 
+                    renderCatalogPage(); 
+                    document.querySelector('.header-section').scrollIntoView({ behavior: 'smooth' });
+                } 
+            };
+            nextBtn.onclick = () => { 
+                if (currentPage * itemsPerPage < filteredData.length) { 
+                    currentPage++; 
+                    renderCatalogPage(); 
+                    document.querySelector('.header-section').scrollIntoView({ behavior: 'smooth' });
+                } 
+            };
+        }
+
+        function updatePaginationUI() {
+            const totalPages = Math.ceil(filteredData.length / itemsPerPage) || 1;
+            pageInfo.innerText = `Page ${currentPage} of ${totalPages}`;
+            prevBtn.disabled = currentPage === 1;
+            nextBtn.disabled = currentPage === totalPages;
+        }
+
+        searchInput.addEventListener('input', applyFiltersAndSort);
+        sortSelect.addEventListener('change', applyFiltersAndSort);
+
+        fetchCatalog();
+    </script>
+</body>
+</html>
